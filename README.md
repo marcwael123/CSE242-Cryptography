@@ -29,16 +29,16 @@ python -m venv .venv
 
 The CLI accepts an existing file path and reports that processing is pending. Algorithm test slots are skipped until implementations are available.
 
-## Unassigned requirements checklist
+## Approved team distribution
 
 | Requirement | Marks | Implementation and verification pending | Ownership |
 | --- | ---: | --- | --- |
-| C1 | 15 | Extended Euclid, inverse, square-and-multiply, Miller–Rabin, prime generation and CRT | TBD |
-| C2 | 20 | GF(2^8), computed S-box, AES-128 key expansion and block encryption/decryption | TBD |
-| C3 | 10 | AES-CBC with PKCS#7, and AES-CTR for arbitrary-length input | TBD |
-| C4 | 15 | SHA-256 padding and compression, and HMAC built on project SHA-256 | TBD |
-| C5 | 20 | 2048-bit RSA using project primes, integer encryption, CRT decryption, SHA-256 signatures with EMSA-PKCS1-v1_5 | TBD |
-| Final application | 20 | Encrypt the file with AES-CBC, compute HMAC, hash the file with SHA-256 and sign the hash using RSA | TBD |
+| C1 | 15 | Extended Euclid, inverse, square-and-multiply, Miller–Rabin, prime generation and CRT | [Nadim Sherif](docs/tasks/nadim.md) |
+| C2 | 20 | GF(2^8), computed S-box, AES-128 key expansion and block encryption/decryption | [Marc Wael](docs/tasks/marc.md) |
+| C3 | 10 | AES-CBC with PKCS#7, and AES-CTR for arbitrary-length input | [Marc Wael](docs/tasks/marc.md) |
+| C4 | 15 | SHA-256 padding and compression, and HMAC built on project SHA-256 | [Philopater Helmy](docs/tasks/philopater.md) |
+| C5 | 20 | 2048-bit RSA using project primes, integer encryption, CRT decryption, SHA-256 signatures with EMSA-PKCS1-v1_5 | [John George](docs/tasks/john.md) |
+| Final application | 20 | Encrypt the file with AES-CBC, compute HMAC, hash the file with SHA-256 and sign the hash using RSA | [Shared, coordinated by Marc](docs/tasks/integration.md) |
 
 Use Python built-in integers, `secrets` or `os.urandom` for randomness, and `struct` for packing. Production cryptographic code excludes external cryptography and number-theory libraries, `hashlib`, `hmac`, `math.gcd`, three-argument `pow`, `random` for keys or primes, copied AES S-box tables, and hard-coded answers. Reference libraries belong in validation code. The project covers local cryptographic operations without networking or key exchange.
 
@@ -46,8 +46,8 @@ Week 13 deliverables include a working demo, test results with vector sources, a
 
 ## Git workflow
 
-Keep `main` stable and tested. Integrate changes through `develop`. Once member names are confirmed, create each personal branch with `git branch feature/<member-name> develop` using a Git-safe member name. Open personal-branch PRs into `develop`, then promote tested versions to `main` via PR.
+Work on the existing personal branches listed in the team roster. Open pull requests into `develop`, obtain a review from at least one other team member, and run all applicable tests before merging. Promote stable, tested versions from `develop` to `main` through pull requests. The current GitHub plan leaves branch protection unavailable for this private repository, so the team applies these checks manually.
 
-Once the GitHub repository details are approved, the repository owner can open **Settings → Collaborators → Add people** and invite confirmed teammates by username. In **Settings → Rules → Rulesets** or **Settings → Branches**, protect `main` and `develop` where the repository plan supports it. Require pull requests and reviews, disallow force pushes and deletions, and require the pytest status once a check exists.
+Marc, Nadim and Philopater can start their modules independently. John depends on Nadim’s Number Theory and Philopater’s SHA-256 and can test isolated RSA components using mocks or reference implementations inside tests. The shared final file tool follows completion of the cryptographic modules.
 
 See [API contracts](docs/api_contracts.md), [architecture](docs/architecture.md), [testing strategy](docs/testing_strategy.md), [team roster](docs/team_members.md), and [AI usage](docs/ai_usage.md).
