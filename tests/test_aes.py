@@ -1,9 +1,11 @@
-"""Validate AES substitution tables and reserve tests for block operations."""
+"""Validate AES substitution tables, key expansion and block operations."""
+
+import random
 
 import pytest
+from Crypto.Cipher import AES
 
-
-from cse242crypto.aes import INV_SBOX, SBOX
+from cse242crypto.aes import INV_SBOX, SBOX, decrypt_block, encrypt_block, expand_key
 
 
 # NIST FIPS 197-upd1, Table 4 (row-major order).
@@ -78,7 +80,78 @@ def test_sbox_round_trips():
         assert SBOX[INV_SBOX[value]] == value
 
 
-@pytest.mark.skip(reason="aes algorithms are pending")
-@pytest.mark.parametrize("method", ["V1", "V2", "V3", "V4"])
-def test_validation(method):
-    raise NotImplementedError(f"Implement {method} cases after the algorithm is ready")
+def test_fips_key_schedule():
+    # FIPS 197-upd1 Appendix A.1, four consecutive words per round.
+    round_keys = """
+        2b7e151628aed2a6abf7158809cf4f3c
+        a0fafe1788542cb123a339392a6c7605
+        f2c295f27a96b9435935807a7359f67f
+        3d80477d4716fe3e1e237e446d7a883b
+        ef44a541a8525b7fb671253bdb0bad00
+        d4d1c6f87c839d87caf2b8bc11f915bc
+        6d88a37a110b3efddbf98641ca0093fd
+        4e54f70e5f5fc9f384a64fb24ea6dc4f
+        ead27321b58dbad2312bf5607f8d292f
+        ac7766f319fadc2128d12941575c006e
+        d014f9a8c9ee2589e13f0cc8b6630ca6
+    """
+    expected = [bytes.fromhex(key) for key in round_keys.split()]
+    assert expand_key(expected[0]) == expected
+
+
+@pytest.mark.parametrize("key", [b"", bytes(15), bytes(17), bytes(24), bytes(32)])
+def test_key_expansion_rejects_wrong_length(key):
+    with pytest.raises(ValueError):
+        expand_key(key)
+
+
+def test_key_expansion_rejects_non_bytes():
+    with pytest.raises(TypeError):
+        expand_key(bytearray(16))
+
+
+# FIPS 197-upd1 Appendix B and original FIPS 197 Appendix C.1.
+_AES_VECTORS = [
+    ("2b7e151628aed2a6abf7158809cf4f3c", "3243f6a8885a308d313198a2e0370734",
+     "3925841d02dc09fbdc118597196a0b32"),
+    ("000102030405060708090a0b0c0d0e0f", "00112233445566778899aabbccddeeff",
+     "69c4e0d86a7b0430d8cdb78070b4c55a"),
+]
+
+
+@pytest.mark.parametrize(("key", "plain", "cipher"), _AES_VECTORS)
+def test_aes_encrypt_known_answers(key, plain, cipher):
+    assert encrypt_block(bytes.fromhex(plain), bytes.fromhex(key)) == bytes.fromhex(cipher)
+
+
+@pytest.mark.parametrize(("key", "plain", "cipher"), _AES_VECTORS)
+def test_aes_decrypt_known_answers(key, plain, cipher):
+    assert decrypt_block(bytes.fromhex(cipher), bytes.fromhex(key)) == bytes.fromhex(plain)
+
+
+def test_aes_reference_and_round_trips():
+    rng = random.Random(242)
+    for _ in range(1000):
+        key, plain, arbitrary_cipher = (rng.randbytes(16) for _ in range(3))
+        reference = AES.new(key, AES.MODE_ECB)
+        cipher = encrypt_block(plain, key)
+        assert cipher == reference.encrypt(plain)
+        assert decrypt_block(arbitrary_cipher, key) == reference.decrypt(arbitrary_cipher)
+        assert decrypt_block(cipher, key) == plain
+
+
+@pytest.mark.parametrize("operation", [encrypt_block, decrypt_block])
+@pytest.mark.parametrize("bad_length", [0, 15, 17])
+def test_aes_rejects_invalid_block_length(operation, bad_length):
+    with pytest.raises(ValueError):
+        operation(bytes(bad_length), bytes(16))
+
+
+@pytest.mark.parametrize("operation", [encrypt_block, decrypt_block])
+def test_aes_rejects_invalid_key_and_non_bytes(operation):
+    with pytest.raises(ValueError):
+        operation(bytes(16), bytes(15))
+    with pytest.raises(TypeError):
+        operation(bytearray(16), bytes(16))
+    with pytest.raises(TypeError):
+        operation(bytes(16), bytearray(16))
