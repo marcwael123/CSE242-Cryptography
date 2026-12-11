@@ -57,6 +57,9 @@ def modexp(base: int, exp: int, mod: int) -> int:
 
 def is_probable_prime(n: int, rounds: int = 40) -> bool:
     """Test n for probable primality with Miller–Rabin."""
+    if not isinstance(rounds, int) or isinstance(rounds, bool) or rounds < 1:
+        raise ValueError("rounds must be a positive integer")
+
     if n < 2:
         return False
     if n in (2, 3):

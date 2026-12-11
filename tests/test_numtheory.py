@@ -130,3 +130,10 @@ def test_v4_edge_cases():
         crt([1], [4, 5])
     with pytest.raises(ValueError):
         crt([1, 2], [4, 6])
+
+
+@pytest.mark.parametrize("rounds", [0, -1, 1.5, True])
+def test_is_probable_prime_rejects_invalid_rounds(rounds):
+    # Both factors exceed the small-prime filter, so this reaches Miller-Rabin.
+    with pytest.raises(ValueError, match="rounds must be a positive integer"):
+        is_probable_prime(101 * 103, rounds)
