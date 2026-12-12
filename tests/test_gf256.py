@@ -22,7 +22,7 @@ def _reference_mul(a: int, b: int) -> int:
 def test_fips_197_multiplication_example():
     # FIPS 197 §4.2, equation (4.7).
     assert gf_mul(0x57, 0x13) == 0xFE
-
+#Official multiplication test (V1)
 
 def test_zero_and_one_identities():
     for value in range(256):
@@ -39,7 +39,7 @@ def test_zero_and_one_identities():
 def test_reduction_at_byte_boundaries(a, b, expected):
     assert gf_mul(a, b) == expected
     assert gf_mul(b, a) == expected
-
+#Reduction boundary test (V4)
 
 def test_all_nonzero_inverses():
     for value in range(1, 256):
@@ -52,7 +52,7 @@ def test_all_products_against_polynomial_reference():
     for a in range(256):
         for b in range(256):
             assert gf_mul(a, b) == _reference_mul(a, b), f"{a:#04x}, {b:#04x}"
-
+#Independent reference test (V2)
 
 @pytest.mark.parametrize("value", [-1, 256, 1024])
 def test_rejects_out_of_range_integers(value):
@@ -62,6 +62,7 @@ def test_rejects_out_of_range_integers(value):
         gf_mul(0, value)
     with pytest.raises(ValueError):
         gf_inv(value)
+#Invalid integer test (V4)
 
 
 @pytest.mark.parametrize("value", [True, 1.0, "1", b"\x01", None])
@@ -72,3 +73,4 @@ def test_rejects_non_byte_types(value):
         gf_mul(0, value)
     with pytest.raises(TypeError):
         gf_inv(value)
+#Invalid data type test (V4)
