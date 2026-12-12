@@ -1,4 +1,4 @@
-"""Validate AES substitution tables, key expansion and block operations."""
+﻿"""Validate AES substitution tables, key expansion and block operations."""
 
 import random
 
@@ -49,6 +49,7 @@ _FIPS_INV_SBOX = bytes.fromhex(
 )
 
 
+# V1: Check known S-box values from FIPS 197.
 @pytest.mark.parametrize(
     ("original", "substituted"),
     [(0x00, 0x63), (0x01, 0x7C), (0x53, 0xED), (0xFF, 0x16)],
@@ -58,6 +59,8 @@ def test_sbox_known_values(original, substituted):
     assert INV_SBOX[substituted] == original
 
 
+# V1: Compare all 256 generated S-box values
+# against the official FIPS 197 tables.
 @pytest.mark.parametrize(
     ("actual", "expected"),
     [(SBOX, _FIPS_SBOX), (INV_SBOX, _FIPS_INV_SBOX)],
@@ -67,6 +70,8 @@ def test_sbox_matches_fips_table(actual, expected):
     assert actual == expected
 
 
+# Structural validation: Check that each S-box contains
+# exactly 256 unique byte values.
 @pytest.mark.parametrize("table", [SBOX, INV_SBOX], ids=["forward", "inverse"])
 def test_sbox_is_byte_permutation(table):
     assert isinstance(table, bytes)
@@ -74,14 +79,18 @@ def test_sbox_is_byte_permutation(table):
     assert set(table) == set(range(256))
 
 
+# V3 (component-level): Check that substitution
+# and inverse substitution recover the original byte.
 def test_sbox_round_trips():
     for value in range(256):
         assert INV_SBOX[SBOX[value]] == value
         assert SBOX[INV_SBOX[value]] == value
 
 
+# V1: Compare all 11 generated round keys against
+# the official FIPS 197 key expansion example.
 def test_fips_key_schedule():
-    # FIPS 197-upd1 Appendix A.1, four consecutive words per round.
+    # FIPS 197-upd1 Appendix A.1.
     round_keys = """
         2b7e151628aed2a6abf7158809cf4f3c
         a0fafe1788542cb123a339392a6c7605
@@ -99,18 +108,22 @@ def test_fips_key_schedule():
     assert expand_key(expected[0]) == expected
 
 
+# V4: Reject keys that are not exactly 16 bytes.
 @pytest.mark.parametrize("key", [b"", bytes(15), bytes(17), bytes(24), bytes(32)])
 def test_key_expansion_rejects_wrong_length(key):
     with pytest.raises(ValueError):
         expand_key(key)
 
 
+# V4: Reject an unsupported key data type.
 def test_key_expansion_rejects_non_bytes():
     with pytest.raises(TypeError):
         expand_key(bytearray(16))
 
 
+# V1: Official AES test vectors.
 # FIPS 197-upd1 Appendix B and original FIPS 197 Appendix C.1.
+# Each vector contains (key, plaintext, expected ciphertext).
 _AES_VECTORS = [
     ("2b7e151628aed2a6abf7158809cf4f3c", "3243f6a8885a308d313198a2e0370734",
      "3925841d02dc09fbdc118597196a0b32"),
@@ -119,27 +132,48 @@ _AES_VECTORS = [
 ]
 
 
+# V1: Verify encryption against official expected ciphertext.
 @pytest.mark.parametrize(("key", "plain", "cipher"), _AES_VECTORS)
 def test_aes_encrypt_known_answers(key, plain, cipher):
     assert encrypt_block(bytes.fromhex(plain), bytes.fromhex(key)) == bytes.fromhex(cipher)
 
 
+# V1: Verify decryption against official expected plaintext.
 @pytest.mark.parametrize(("key", "plain", "cipher"), _AES_VECTORS)
 def test_aes_decrypt_known_answers(key, plain, cipher):
     assert decrypt_block(bytes.fromhex(cipher), bytes.fromhex(key)) == bytes.fromhex(plain)
 
 
+# V2 + V3: Random cross-check and round-trip testing.
 def test_aes_reference_and_round_trips():
+
+    # Fixed seed to make random tests reproducible.
     rng = random.Random(242)
+
+    # Generate 1000 random test cases.
     for _ in range(1000):
+
+        # Generate a random key, plaintext and ciphertext.
         key, plain, arbitrary_cipher = (rng.randbytes(16) for _ in range(3))
+
+        # Create an AES reference using PyCryptodome.
         reference = AES.new(key, AES.MODE_ECB)
+
+        # Encrypt using our implementation.
         cipher = encrypt_block(plain, key)
+
+        # V2: Compare our encryption with PyCryptodome.
         assert cipher == reference.encrypt(plain)
+
+        # V2: Compare our decryption with PyCryptodome.
         assert decrypt_block(arbitrary_cipher, key) == reference.decrypt(arbitrary_cipher)
+
+        # V3: Decrypt our ciphertext and recover the original plaintext.
         assert decrypt_block(cipher, key) == plain
 
 
+# V4: Reject blocks that are not exactly 16 bytes.
+# Test both encryption and decryption.
 @pytest.mark.parametrize("operation", [encrypt_block, decrypt_block])
 @pytest.mark.parametrize("bad_length", [0, 15, 17])
 def test_aes_rejects_invalid_block_length(operation, bad_length):
@@ -147,11 +181,18 @@ def test_aes_rejects_invalid_block_length(operation, bad_length):
         operation(bytes(bad_length), bytes(16))
 
 
+# V4: Reject invalid key lengths and unsupported data types.
 @pytest.mark.parametrize("operation", [encrypt_block, decrypt_block])
 def test_aes_rejects_invalid_key_and_non_bytes(operation):
+
+    # Invalid key length.
     with pytest.raises(ValueError):
         operation(bytes(16), bytes(15))
+
+    # Invalid block type.
     with pytest.raises(TypeError):
         operation(bytearray(16), bytes(16))
+
+    # Invalid key type.
     with pytest.raises(TypeError):
         operation(bytes(16), bytearray(16))
