@@ -6,6 +6,10 @@ _BLOCK = 64  # SHA-256 block size in bytes
 
 def hmac_sha256(key: bytes, message: bytes) -> bytes:
     """HMAC(K, m) = H((K' xor opad) || H((K' xor ipad) || m))"""
+    if isinstance(key, int):
+        raise TypeError("key must be bytes-like")
+    if isinstance(message, int):
+        raise TypeError("message must be bytes-like")
     key = bytes(key)
     message = bytes(message)
 

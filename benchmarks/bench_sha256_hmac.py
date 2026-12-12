@@ -1,4 +1,4 @@
-"""Benchmark: our SHA-256 / HMAC vs hashlib / hmac. Run: python tests/bench_sha256_hmac.py"""
+"""Benchmark: our SHA-256 / HMAC vs hashlib / hmac. Run: python -m benchmarks.bench_sha256_hmac"""
 import hashlib
 import hmac as ref_hmac
 import os

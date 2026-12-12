@@ -2,7 +2,7 @@
 """
 import struct
 
-MASK = 0xFFFFFFFF  
+MASK = 0xFFFFFFFF
 
 
 def _first_primes(count):
@@ -110,8 +110,10 @@ def _compress(state, block):
 
 # Public API
 
-def sha256(data) -> bytes:
+def sha256(data: bytes) -> bytes:
     """Return the 32-byte SHA-256 digest of data (bytes-like)."""
+    if isinstance(data, int):
+        raise TypeError("data must be bytes-like")
     data = bytes(data)
     padded = _pad(data)
     state = list(_H0)
