@@ -3,6 +3,7 @@
 import math
 import random
 import pytest
+from Crypto.Util.number import isPrime
 
 from cse242crypto.numtheory import (
     crt,
@@ -132,8 +133,34 @@ def test_v4_edge_cases():
         crt([1, 2], [4, 6])
 
 
-@pytest.mark.parametrize("rounds", [0, -1, 1.5, True])
-def test_is_probable_prime_rejects_invalid_rounds(rounds):
+@pytest.mark.parametrize("rounds", [0, -1])
+def test_is_probable_prime_rejects_nonpositive_rounds(rounds):
     # Both factors exceed the small-prime filter, so this reaches Miller-Rabin.
     with pytest.raises(ValueError, match="rounds must be a positive integer"):
         is_probable_prime(101 * 103, rounds)
+
+
+@pytest.mark.parametrize("invalid", [3.0, True, False])
+def test_public_functions_reject_noninteger_inputs(invalid):
+    for operation, args, argument in [
+        (egcd, (invalid, 4), "a"),
+        (egcd, (6, invalid), "b"),
+        (modinv, (invalid, 11), "a"),
+        (modinv, (3, invalid), "m"),
+        (modexp, (invalid, 3, 5), "base"),
+        (modexp, (2, invalid, 5), "exp"),
+        (modexp, (2, 3, invalid), "mod"),
+        (is_probable_prime, (invalid,), "n"),
+        (is_probable_prime, (3, invalid), "rounds"),
+        (gen_prime, (invalid,), "bits"),
+        (crt, ([1, invalid], [3, 5]), "residue"),
+        (crt, ([1, 2], [3, invalid]), "modulus"),
+    ]:
+        with pytest.raises(TypeError, match=f"^{argument} must be an integer$"):
+            operation(*args)
+
+
+def test_gen_prime_1024_bits_against_pycryptodome():
+    prime = gen_prime(1024)
+    assert prime.bit_length() == 1024
+    assert isPrime(prime, false_positive_prob=2**-80)

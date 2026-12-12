@@ -4,8 +4,15 @@ from collections.abc import Sequence
 import secrets
 
 
+def _require_integer(value: int, name: str) -> None:
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f"{name} must be an integer")
+
+
 def egcd(a: int, b: int) -> tuple[int, int, int]:
     """Return (g, x, y) such that g = gcd(a, b) = a*x + b*y."""
+    _require_integer(a, "a")
+    _require_integer(b, "b")
     old_r, r = a, b
     old_s, s = 1, 0
     old_t, t = 0, 1
@@ -24,6 +31,8 @@ def egcd(a: int, b: int) -> tuple[int, int, int]:
 
 def modinv(a: int, m: int) -> int:
     """Return the modular inverse of a. Raise ValueError if none exists."""
+    _require_integer(a, "a")
+    _require_integer(m, "m")
     if m <= 1:
         raise ValueError(f"Modulus must be greater than 1, got {m}.")
 
@@ -36,6 +45,9 @@ def modinv(a: int, m: int) -> int:
 
 def modexp(base: int, exp: int, mod: int) -> int:
     """Compute modular exponentiation using square-and-multiply."""
+    _require_integer(base, "base")
+    _require_integer(exp, "exp")
+    _require_integer(mod, "mod")
     if mod <= 0:
         raise ValueError("Modulus must be positive.")
     if exp < 0:
@@ -57,7 +69,9 @@ def modexp(base: int, exp: int, mod: int) -> int:
 
 def is_probable_prime(n: int, rounds: int = 40) -> bool:
     """Test n for probable primality with Miller–Rabin."""
-    if not isinstance(rounds, int) or isinstance(rounds, bool) or rounds < 1:
+    _require_integer(n, "n")
+    _require_integer(rounds, "rounds")
+    if rounds < 1:
         raise ValueError("rounds must be a positive integer")
 
     if n < 2:
@@ -102,6 +116,7 @@ def is_probable_prime(n: int, rounds: int = 40) -> bool:
 
 def gen_prime(bits: int) -> int:
     """Generate a probable prime with the specified bit length."""
+    _require_integer(bits, "bits")
     if bits < 2:
         raise ValueError("Bit length must be at least 2.")
 
@@ -117,8 +132,12 @@ def crt(residues: Sequence[int], moduli: Sequence[int]) -> int:
     if len(residues) != len(moduli) or not residues:
         raise ValueError("residues and moduli must be non-empty sequences of equal length.")
 
+    for residue in residues:
+        _require_integer(residue, "residue")
+
     total_modulus = 1
     for m in moduli:
+        _require_integer(m, "modulus")
         if m <= 1:
             raise ValueError("All moduli must be greater than 1.")
         total_modulus *= m
