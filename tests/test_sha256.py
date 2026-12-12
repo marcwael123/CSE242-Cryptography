@@ -1,4 +1,4 @@
-"""Validate SHA-256 against NIST vectors and hashlib."""
+"""Validate SHA-256 against published vectors and hashlib."""
 
 import hashlib
 import os
@@ -8,7 +8,8 @@ import pytest
 from cse242crypto.sha256 import _H0, _K, sha256
 
 
-# SHA-256: NIST FIPS 180-4 examples
+# Empty message: NIST CAVP byte vectors, SHA256ShortMsg.rsp, Len = 0.
+# The next two fixtures match SHA-256 cases 1 and 2 in RFC 6234 section 8.5.
 SHA_VECTORS = [
     (b"", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"),
     (b"abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
@@ -18,11 +19,12 @@ SHA_VECTORS = [
 
 
 @pytest.mark.parametrize("msg,expected", SHA_VECTORS)
-def test_sha256_nist_vectors(msg, expected):
+def test_sha256_known_answers(msg, expected):
     assert sha256(msg).hex() == expected
 
 
 def test_sha256_million_a():
+    # RFC 6234 section 8.5, SHA-256 case 3.
     assert sha256(b"a" * 1_000_000).hex() == (
         "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0")
 

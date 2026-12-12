@@ -15,8 +15,8 @@ from cse242crypto.numtheory import (
 )
 
 
-def test_v1_official_vectors():
-    """V1: Known mathematical and textbook vectors."""
+def test_v1_mathematical_known_answers():
+    """V1: Mathematical examples with known answers."""
     g, x, y = egcd(240, 46)
     assert g == 2
     assert 240 * x + 46 * y == 2
