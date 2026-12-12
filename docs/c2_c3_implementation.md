@@ -86,4 +86,4 @@ Reproduce with `python -m pip install -r requirements-dev.txt` and `python -m py
 - [NIST SP 800-38A](https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a.pdf), §§6.2 and 6.5 and Appendices B, F.2, and F.5.
 - [RFC 5652](https://www.rfc-editor.org/rfc/rfc5652#section-6.3), §6.3.
 
-OpenAI Codex assisted with implementation, test design, verification, and preparation of this explanation on December 11, 2026.
+OpenAI Codex assisted with implementation, test design, verification.
